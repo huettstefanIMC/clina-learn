@@ -290,10 +290,15 @@ dl.an dd{margin:2px 0 0;line-height:1.5}
 .ecard .nm{font-weight:800;font-size:17px}
 .ecard .fx{font-size:14px;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .ekgfig{margin:18px 0 0}
-.ekgfig .plate{padding:6px;cursor:zoom-in;overflow-x:auto}
-.ekgfig img{display:block;width:100%;min-width:640px;height:auto;max-height:none}
-.zoom .plate.ekgp{width:1500px;max-width:none;padding:6px}
-.zoom .plate.ekgp img{min-width:0;width:100%}
+.ekgfig .plate{padding:0;cursor:zoom-in;overflow-x:auto;background:#FFFAF7}
+.ekgsvg{display:block;width:100%;min-width:1080px;height:auto}
+.ekgsvg .mi{stroke:#F2AFA9;stroke-width:.7px;fill:none}
+.ekgsvg .ma{stroke:#DC6F68;stroke-width:1.4px;fill:none}
+.zoom .plate.ekgp{max-width:none;padding:0;margin:0;background:#FFFAF7;border-radius:8px}
+.zoom .plate.ekgp .ekgsvg{min-width:0}
+.ezbar{position:fixed;top:10px;left:12px;z-index:51;display:flex;gap:8px;align-items:center}
+.ezbar .tbtn{min-width:44px;justify-content:center;font-size:20px;font-weight:800}
+.ezbar span{font-size:13px;color:var(--muted);background:rgba(13,18,22,.85);padding:6px 10px;border-radius:10px}
 .ekgfig figcaption{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.45}
 .raster{display:grid;gap:10px;margin-top:4px}
 .raster label{display:grid;gap:4px;font-size:13.5px;font-weight:700;color:var(--muted)}
@@ -2966,7 +2971,20 @@ function renderQR() {
 /* ---------- EKG-Übungen ---------- */
 const EKGT = {akzent:"#F39A4A", primaer:"#C4581A", bg:"#1A120C"};
 const eprog = n => { store.ekg ||= {}; return (store.ekg[n] ||= {notes:["","","","","","",""], rev:false, wi:null, dr:null}); };
-const ekgImg = n => `ekg/ekg${String(n).padStart(2, "0")}.webp`;
+const ekgImg = n => `ekg/ekg${String(n).padStart(2, "0")}.webp?v=2`;
+const EW = 270, EH = 146;
+const EGRID = (() => { let mi = "", ma = "";
+  for (let x = 0; x <= EW; x++) (x % 5 ? (mi += `M${x} 0V${EH}`) : (ma += `M${x} 0V${EH}`));
+  for (let y = 0; y <= EH; y++) (y % 5 ? (mi += `M0 ${y}H${EW}`) : (ma += `M0 ${y}H${EW}`));
+  return `<path class="mi" vector-effect="non-scaling-stroke" d="${mi}"/><path class="ma" vector-effect="non-scaling-stroke" d="${ma}"/>`; })();
+const ekgSvg = (n, w) => `<svg class="ekgsvg" viewBox="0 0 ${EW} ${EH}" ${w ? `style="width:${w}px"` : ""} role="img" aria-label="Zwölfkanal-EKG ${n} auf Millimeterpapier"><rect width="${EW}" height="${EH}" fill="#FFFAF7"/>${EGRID}<image href="${ekgImg(n)}" x="0" y="0" width="${EW}" height="${EH}" preserveAspectRatio="none"/></svg>`;
+let ezoom = 10;
+function ekgZoom(n) {
+  $(".zoom")?.remove();
+  const z = document.createElement("div"); z.className = "zoom"; z.dataset.ekg = n;
+  z.innerHTML = `<div class="ezbar"><button class="tbtn" data-ez="-1" aria-label="Verkleinern">−</button><button class="tbtn" data-ez="1" aria-label="Vergrößern">+</button><span>1 kleines Kästchen = 0,04 s = 0,1 mV · 1 großes = 0,2 s = 0,5 mV</span></div><button class="tbtn zx" data-zx="1">${icon("x")}Schließen</button><div class="plate ekgp" style="width:${EW * ezoom}px">${ekgSvg(n, EW * ezoom)}</div>`;
+  document.body.append(z);
+}
 const urgent = t => /sofort|Notfall|Instabil/i.test(t);
 const dotHtml = p => p && p.rev ? `<span class="dots" aria-hidden="true"><i class="${p.wi === true ? "y" : p.wi === false ? "n" : ""}"></i><i class="${p.dr === true ? "y" : p.dr === false ? "n" : ""}"></i></span>` : "";
 function renderEkgList() {
@@ -3001,8 +3019,8 @@ function renderEkg(n) {
   <section class="wrap" style="padding-top:12px;max-width:1080px">
     <button class="back" data-go="ekglist">${icon("caret-left")}Alle EKG-Übungen</button>
     <div class="panel" style="margin-top:8px"><h3>${icon("user")}Fallbeispiel</h3><p class="quote" style="margin:0">${esc(e.fall)}</p></div>
-    <figure class="gfx ekgfig"><div class="plate ekgp"><img src="${ekgImg(n)}" alt="Zwölfkanal-EKG ${n}" loading="lazy"></div>
-      <figcaption>EKG ${n} · 25 mm/s · 10 mm/mV: 1 kleines Kästchen = 1 mm = 0,04 s = 0,1 mV · Übungs-EKG der UMIT TIROL, erstellt nach Vorlagen der LITFL ECG Library · antippen zum Vergrößern</figcaption></figure>
+    <figure class="gfx ekgfig"><div class="plate ekgp" data-ekg="${n}">${ekgSvg(n)}</div>
+      <figcaption>EKG ${n} · 25 mm/s · 10 mm/mV: 1 kleines Kästchen = 1 mm = 0,04 s = 0,1 mV · 1 großes Kästchen = 5 mm = 0,2 s = 0,5 mV · Übungs-EKG der UMIT TIROL, erstellt nach Vorlagen der LITFL ECG Library · antippen zum Vergrößern und Ausmessen</figcaption></figure>
     <div class="panel" style="margin-top:18px">
       <h3>${icon("list-checks")}Ihre Befundung nach dem 5-Schritte-Raster</h3>
       <div class="raster">${EKG.raster.map((r, i) => `<label>${esc(r)}<textarea data-en="${n}:${i}" rows="2" placeholder="Ihr Befund">${esc(p.notes[i] || "")}</textarea></label>`).join("")}</div>
@@ -3060,6 +3078,7 @@ function show(mode) {
 
 document.addEventListener("click", e => {
   const pl = e.target.closest(".gfx .plate");
+  if (pl && pl.dataset.ekg && !pl.closest(".zoom")) { ekgZoom(+pl.dataset.ekg); return; }
   if (pl && !pl.closest(".zoom")) { const z = document.createElement("div"); z.className = "zoom"; z.innerHTML = `<button class="tbtn zx" data-zx="1">${icon("x")}Schließen</button>` + pl.outerHTML; document.body.append(z); return; }
   if (e.target.classList.contains("zoom")) { e.target.remove(); return; }
   const t = e.target.closest("button,a");
@@ -3070,6 +3089,7 @@ document.addEventListener("click", e => {
   if (go === "home") { location.hash = ""; return; }
   if (go === "ekglist") { location.hash = "ekg"; return; }
   if (t.dataset.flow) { flowZoom(); return; }
+  if (t.dataset.ez) { ezoom = Math.min(18, Math.max(4, ezoom + 2 * +t.dataset.ez)); ekgZoom(+$(".zoom").dataset.ekg); return; }
   if (t.dataset.erev) { const n = +t.dataset.erev; eprog(n).rev = true; save(); t.outerHTML = solHtml(n, true); return; }
   if (t.dataset.eyn) { const [n, k, v] = t.dataset.eyn.split(":"); const p = eprog(+n); p[k] = v === "1"; save(); $("#esol").outerHTML = solHtml(+n); return; }
   if (t.dataset.ereset) { const n = +t.dataset.ereset; store.ekg[n] = null; delete store.ekg[n]; save(); renderEkg(n); return; }
