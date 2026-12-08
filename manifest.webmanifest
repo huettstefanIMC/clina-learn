@@ -1,6 +1,6 @@
 {
- "name": "ClinA Learn",
- "short_name": "ClinA Learn",
+ "name": "ClinALearn",
+ "short_name": "ClinALearn",
  "description": "Lernkarten für das Clinical Assessment – Universitätskurs UMIT TIROL",
  "start_url": "./",
  "scope": "./",
